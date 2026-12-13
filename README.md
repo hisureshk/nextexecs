@@ -95,13 +95,48 @@ before the backend exists. Nothing is saved.
 5. **First admin:** invite yourself from the Supabase dashboard, sign in once, then run
    `update public.profiles set is_admin = true where email = 'you@…';`
 
+## Temporary staging on Vercel
+
+Until Hostinger is ready, the same code runs on Vercel with no changes: Vercel finds
+`server.mjs`, serves its default export as one function, and serves the built `public/` folder
+from its CDN. `vercel.json` sets the build command, rewrites app routes to the app shell, and adds
+the security and `noindex` headers to the CDN files (tests keep it in step with `server.mjs`).
+
+1. **Merge to `main`**, then in Vercel: **Add New → Project → Import** `hisureshk/nextexecs`.
+   Framework preset *Express* (read from `vercel.json`); leave build and output settings as they are.
+2. **Environment variables** (Vercel project → Settings → Environment Variables). GitHub
+   secrets are not visible to Vercel, so add them here too:
+
+| Variable | Value | Mark as Sensitive |
+|---|---|---|
+| `SUPABASE_URL` | Supabase project URL | no |
+| `SUPABASE_ANON_KEY` | Publishable (anon) key | no |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service-role key (invitations, certificate checks) | **yes** |
+| `SITE_URL` | `https://<project>.vercel.app` (used in invitation links) | no |
+| `CONTACT_EMAIL` | Optional enquiries address | no |
+
+   Leave `SITE_PUBLIC` and `LEGAL_REVIEWED` unset. `STAGING_PASSWORD` does nothing on Vercel
+   (the CDN serves pages without asking Express), so use step 3 instead.
+3. **Lock it:** Settings → Deployment Protection → **Vercel Authentication**, scope **All
+   Deployments**. Only people with access to the Vercel team can open any URL, production included.
+   Share a review link with others through a *Shareable Link* on a deployment.
+4. **Supabase → Authentication → URL configuration:** add `https://<project>.vercel.app/**` to
+   Redirect URLs (and set it as the Site URL while Vercel is the staging host), or sign-in and
+   invitation links will be refused.
+5. **Deploy**, then check `/healthz` and `/robots.txt` (should say `Disallow: /`).
+
+When moving to Hostinger, change the Supabase Site URL and `SITE_URL` to the new address and delete
+the Vercel project.
+
 ## Going public
 
 Only after counsel signs off, the NextExecs name is cleared, and the dated legal statements are
 re-checked:
 
 1. Fill in the bracketed details in `api/_lib/site-pages.js` (privacy notice and terms) with counsel.
-2. Set `LEGAL_REVIEWED=1` and `SITE_PUBLIC=1` on the server and remove `STAGING_PASSWORD`.
+2. Set `LEGAL_REVIEWED=1` and `SITE_PUBLIC=1` on the server and in the build, and remove
+   `STAGING_PASSWORD`. If the site is on Vercel, also remove the `X-Robots-Tag` header from
+   `vercel.json` (and its test) and turn off Deployment Protection.
 3. Point the domain at the app and turn on HTTPS.
 
 Until then robots.txt disallows everything, every response is `noindex`, and every page carries

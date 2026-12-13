@@ -2,9 +2,7 @@
 // e.g. GitHub secrets) go into public/config.js. Without them the app runs in demo mode:
 // public pages work and the signed-in screens use sample data held in the browser.
 import {build} from 'esbuild';
-import {writeFileSync, mkdirSync, rmSync, cpSync, copyFileSync, existsSync} from 'node:fs';
-import {createRequire} from 'node:module';
-import {dirname, join} from 'node:path';
+import {writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readFileSync} from 'node:fs';
 
 rmSync('public', {recursive: true, force: true});
 mkdirSync('public', {recursive: true});
@@ -17,7 +15,9 @@ await build({
   outfile: 'public/app.js',
   logLevel: 'info',
 });
-copyFileSync('web/index.html', 'public/index.html');
+// Until launch (SITE_PUBLIC=1) the page tells search engines not to index it.
+const shell = readFileSync('web/index.html', 'utf8');
+writeFileSync('public/index.html', process.env.SITE_PUBLIC === '1' ? shell.replace(/<meta name="robots"[^>]*>\n/, '') : shell);
 cpSync('web/brand', 'public/brand', {recursive: true});
 
 const url = process.env.SUPABASE_URL || '';

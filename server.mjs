@@ -14,10 +14,10 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(ROOT, 'public');
 
 // Only this site and Supabase. No third-party scripts, fonts or images.
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+export const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
-// Pages the app renders in the browser (deep links load index.html).
-const APP_ROUTES = /^\/(programmes|modules(\/[a-z0-9-]+)?|self-assessment|roles|sign-in|app(\/.*)?|faculty(\/.*)?)\/?$/;
+// Pages the app renders in the browser (deep links load index.html). Keep vercel.json's rewrites in step.
+export const APP_ROUTES = /^\/(programmes|modules(\/[a-z0-9-]+)?|self-assessment|roles|sign-in|app(\/.*)?|faculty(\/.*)?)\/?$/;
 
 const safeEqual = (a, b) => {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -81,8 +81,13 @@ export function createApp({env = process.env, db = () => serviceClient(env), inv
   return app;
 }
 
+// Vercel imports this file and serves its default export as one function (static files in
+// public/ go straight from Vercel's CDN; see vercel.json). Hostinger and local runs start it below.
+const app = createApp();
+export default app;
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (!existsSync(join(PUBLIC, 'index.html'))) console.warn('public/index.html is missing: run "npm run build" first.');
   const port = Number(process.env.PORT) || 3000;
-  createApp().listen(port, () => console.log(`NextExecs listening on port ${port}${isPublic() ? '' : ' (private preview: not indexed)'}`));
+  app.listen(port, () => console.log(`NextExecs listening on port ${port}${isPublic() ? '' : ' (private preview: not indexed)'}`));
 }
