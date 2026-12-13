@@ -131,3 +131,23 @@ test('invite route: faculty invite new people and add existing ones', async () =
   ]);
   assert.ok(db.writes.some(([t, row]) => t === 'audit_log' && row.action === 'cohort.invite'));
 });
+
+test('personal email addresses are refused unless ALLOW_PUBLIC_EMAILS is on', () => {
+  assert.match(cleanPeople([{email: 'jo@gmail.com'}], {allowPublic: false}).error, /work email/);
+  assert.match(cleanPeople([{email: 'Jo@Yahoo.co.uk'}], {allowPublic: false}).error, /work email/);
+  assert.equal(cleanPeople([{email: 'jo@gmail.com'}], {allowPublic: true}).people[0].email, 'jo@gmail.com');
+  assert.equal(cleanPeople([{email: 'jo@client.com'}], {allowPublic: false}).people.length, 1);
+});
+
+test('the invite route follows the flag', async () => {
+  const body = {cohortId: COHORT, people: [{email: 'tester@gmail.com'}]};
+  const before = process.env.ALLOW_PUBLIC_EMAILS;
+  try {
+    delete process.env.ALLOW_PUBLIC_EMAILS;
+    assert.equal((await call(makeInvite(() => inviteDb({caller: 'u', role: 'faculty'})), {token: 'good', body})).code, 400);
+    process.env.ALLOW_PUBLIC_EMAILS = '1';
+    assert.equal((await call(makeInvite(() => inviteDb({caller: 'u', role: 'faculty'})), {token: 'good', body})).code, 200);
+  } finally {
+    if (before === undefined) delete process.env.ALLOW_PUBLIC_EMAILS; else process.env.ALLOW_PUBLIC_EMAILS = before;
+  }
+});

@@ -2,7 +2,7 @@
 // completion and certificates. Admins also create organisations and cohorts.
 import {useState} from 'react';
 import {Link} from './router.jsx';
-import {db, DEMO} from './data.js';
+import {db, DEMO, CONFIG} from './data.js';
 import {MODULES, moduleById} from '../content/modules.js';
 import {LAW_AS_OF} from '../content/legal.js';
 import {useLoad, fmtWhen, StatusPill} from './learner.jsx';
@@ -199,7 +199,7 @@ function People({data, me, reload}) {
         </table>
       </div>
       <h2 className="nx-h3" style={{marginTop: 32}}>Invite people</h2>
-      <p className="nx-muted">Paste one person per line: <span className="nx-mono">email, name, role, team</span>. Role is participant (the default) or sponsor{me.is_admin ? ', or faculty' : ''}. You can paste straight from a spreadsheet. New people get an email with a sign-in link{DEMO ? ' (not in demo mode)' : ''}.</p>
+      <p className="nx-muted">Paste one person per line: <span className="nx-mono">email, name, role, team</span>. Role is participant (the default) or sponsor{me.is_admin ? ', or faculty' : ''}. You can paste straight from a spreadsheet. New people get an email with a sign-in link{DEMO ? ' (not in demo mode)' : ''}. {CONFIG.allowPublicEmails ? 'Testing mode: personal addresses such as Gmail and Yahoo are accepted.' : 'Use work addresses; personal ones such as Gmail and Yahoo are refused.'}</p>
       <form className="nx-form" onSubmit={send} style={{maxWidth: 760}}>
         <textarea className="nx-textarea" required value={text} onChange={e => setText(e.target.value)} placeholder={'jo@client.com, Jo Smith, participant, Team A\nsam@client.com, Sam Jones, sponsor'} />
         <div className="nx-actions"><button className="nx-btn" disabled={busy}>Add to cohort</button></div>

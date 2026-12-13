@@ -24,6 +24,14 @@ Not in Release 1 (planned for Release 2): sponsor dashboard, cohort discussion, 
 Zoom attendance import, AI practice coach, open-cohort checkout, HubSpot sync, insights library,
 hosted lesson videos (lessons show a placeholder until recorded).
 
+## Work email addresses
+
+Participants are invited with their work address. Invitations to personal addresses (Gmail,
+Yahoo, Outlook.com, iCloud and others listed in `content/email-policy.js`) are refused, and the
+sign-in page explains why. While testing, set `ALLOW_PUBLIC_EMAILS=1` (server and build) to accept
+them. Changing the flag needs a redeploy; people already invited keep their access, so remove
+test accounts in Supabase before launch.
+
 ## Content rules, enforced in code
 
 The business plan's legal points are checked on every pull request by `npm run check`
@@ -91,6 +99,7 @@ before the backend exists. Nothing is saved.
 | `SUPABASE_SERVICE_ROLE_KEY` | Service-role key, server only (invitations and certificate verification) |
 | `SITE_PUBLIC` | Leave unset until launch |
 | `LEGAL_REVIEWED` | Leave unset until counsel approves the privacy notice and terms |
+| `ALLOW_PUBLIC_EMAILS` | `1` only while testing (also set it as a GitHub variable for the build) |
 
 5. **First admin:** invite yourself from the Supabase dashboard, sign in once, then run
    `update public.profiles set is_admin = true where email = 'you@…';`
@@ -114,6 +123,7 @@ the security and `noindex` headers to the CDN files (tests keep it in step with 
 | `SUPABASE_SERVICE_ROLE_KEY` | Service-role key (invitations, certificate checks) | **yes** |
 | `SITE_URL` | `https://<project>.vercel.app` (used in invitation links) | no |
 | `CONTACT_EMAIL` | Optional enquiries address | no |
+| `ALLOW_PUBLIC_EMAILS` | `1` while testing, so Gmail, Yahoo and other personal addresses can be invited and sign in. Remove before real cohorts start | no |
 
    Leave `SITE_PUBLIC` and `LEGAL_REVIEWED` unset. `STAGING_PASSWORD` does nothing on Vercel
    (the CDN serves pages without asking Express), so use step 3 instead.
@@ -135,7 +145,7 @@ re-checked:
 
 1. Fill in the bracketed details in `api/_lib/site-pages.js` (privacy notice and terms) with counsel.
 2. Set `LEGAL_REVIEWED=1` and `SITE_PUBLIC=1` on the server and in the build, and remove
-   `STAGING_PASSWORD`. If the site is on Vercel, also remove the `X-Robots-Tag` header from
+   `STAGING_PASSWORD` and `ALLOW_PUBLIC_EMAILS`. If the site is on Vercel, also remove the `X-Robots-Tag` header from
    `vercel.json` (and its test) and turn off Deployment Protection.
 3. Point the domain at the app and turn on HTTPS.
 
