@@ -29,7 +29,9 @@ hosted lesson videos (lessons show a placeholder until recorded).
 Participants are invited with their work address. Invitations to personal addresses (Gmail,
 Yahoo, Outlook.com, iCloud and others listed in `content/email-policy.js`) are refused, and the
 sign-in page explains why. While testing, set `ALLOW_PUBLIC_EMAILS=1` (server and build) to accept
-them. Changing the flag needs a redeploy; people already invited keep their access, so remove
+them. The same flag turns on **self-serve sign-in for testing**: anyone who enters an email gets an
+account (with no cohort until faculty add them); this also needs Supabase's **Authentication →
+Sign In / Providers → Allow new users to sign up** switched on. Changing the flag needs a redeploy; people already invited keep their access, so remove
 test accounts in Supabase before launch.
 
 ## Content rules, enforced in code
@@ -145,7 +147,7 @@ re-checked:
 
 1. Fill in the bracketed details in `api/_lib/site-pages.js` (privacy notice and terms) with counsel.
 2. Set `LEGAL_REVIEWED=1` and `SITE_PUBLIC=1` on the server and in the build, and remove
-   `STAGING_PASSWORD` and `ALLOW_PUBLIC_EMAILS`. If the site is on Vercel, also remove the `X-Robots-Tag` header from
+   `STAGING_PASSWORD` and `ALLOW_PUBLIC_EMAILS`, and turn off new sign-ups in Supabase. If the site is on Vercel, also remove the `X-Robots-Tag` header from
    `vercel.json` (and its test) and turn off Deployment Protection.
 3. Point the domain at the app and turn on HTTPS.
 

@@ -3,7 +3,8 @@
 import {PREVIEW_BANNER} from '../../content/legal.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-export const siteUrl = (env = process.env) => String(env.SITE_URL || 'https://nextexecs.io').replace(/\/+$/, '');
+// SITE_URL wins; on Vercel without it, the project's production address (e.g. nextexecs.vercel.app).
+export const siteUrl = (env = process.env) => String(env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL : '') || 'https://nextexecs.io').replace(/\/+$/, '');
 // Nothing is public until counsel signs off: SITE_PUBLIC=1 is set only after that.
 export const isPublic = (env = process.env) => env.SITE_PUBLIC === '1';
 

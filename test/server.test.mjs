@@ -151,3 +151,10 @@ test('the invite route follows the flag', async () => {
     if (before === undefined) delete process.env.ALLOW_PUBLIC_EMAILS; else process.env.ALLOW_PUBLIC_EMAILS = before;
   }
 });
+
+test('site address falls back to the Vercel production address', async () => {
+  const {siteUrl} = await import('../api/_lib/html.js');
+  assert.equal(siteUrl({SITE_URL: 'https://x.test/'}), 'https://x.test');
+  assert.equal(siteUrl({VERCEL_PROJECT_PRODUCTION_URL: 'nextexecs.vercel.app'}), 'https://nextexecs.vercel.app');
+  assert.equal(siteUrl({}), 'https://nextexecs.io');
+});

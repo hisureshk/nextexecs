@@ -26,8 +26,10 @@ function makeSupabase() {
       return !!session;
     },
     signedIn: () => !!session,
-    // Invitation-only: sign-in links go only to people already added to a cohort.
-    sendSignInLink: email => sb.auth.signInWithOtp({email, options: {shouldCreateUser: false, emailRedirectTo: location.origin + '/app'}}).then(must),
+    // Invitation-only: sign-in links go only to people already invited. In testing mode
+    // (ALLOW_PUBLIC_EMAILS=1) anyone may create an account by signing in; they see no cohort
+    // until faculty add them. Supabase's own "Allow new users to sign up" must also be on for that.
+    sendSignInLink: email => sb.auth.signInWithOtp({email, options: {shouldCreateUser: !!cfg.allowPublicEmails, emailRedirectTo: location.origin + '/app'}}).then(must),
     signOut: () => sb.auth.signOut(),
     me: async () => must(await sb.from('profiles').select('*').eq('id', uid()).single()),
     updateMe: async fields => must(await sb.from('profiles').update({...fields, updated_at: new Date().toISOString()}).eq('id', uid())),

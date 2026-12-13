@@ -48,6 +48,12 @@ drop trigger if exists on_auth_user_email_changed on auth.users;
 create trigger on_auth_user_email_changed after update of email on auth.users
   for each row when (old.email is distinct from new.email) execute function public.handle_user_email_change();
 
+-- People who signed in before this migration ran have no profile yet: add them.
+insert into public.profiles (id, email, full_name)
+select u.id, coalesce(u.email, ''), left(coalesce(u.raw_user_meta_data ->> 'full_name', ''), 120)
+from auth.users u
+on conflict (id) do nothing;
+
 -- ─── Organisations and cohorts ──────────────────────────────────────────────
 create table if not exists public.organisations (
   id          uuid primary key default gen_random_uuid(),
