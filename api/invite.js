@@ -4,6 +4,7 @@
 // Uses the service-role key, so every check happens here before anything is written.
 import {createClient} from '@supabase/supabase-js';
 import {siteUrl} from './_lib/html.js';
+import {isPublicEmail, allowPublicEmails, WORK_EMAIL_MESSAGE} from '../content/email-policy.js';
 
 const EMAIL = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
 const ROLES = new Set(['participant', 'sponsor', 'faculty']);
@@ -16,7 +17,7 @@ export function serviceClient(env = process.env) {
   return cached;
 }
 
-export function cleanPeople(list) {
+export function cleanPeople(list, {allowPublic = allowPublicEmails(process.env.ALLOW_PUBLIC_EMAILS)} = {}) {
   if (!Array.isArray(list) || list.length === 0) return {error: 'Add at least one person.'};
   if (list.length > 100) return {error: 'Invite at most 100 people at a time.'};
   const out = [], seen = new Set();
@@ -24,6 +25,7 @@ export function cleanPeople(list) {
     const email = String(p?.email || '').trim().toLowerCase();
     const role = String(p?.role || 'participant').trim().toLowerCase();
     if (!EMAIL.test(email) || email.length > 254) return {error: `Row ${i + 1}: "${String(p?.email || '').slice(0, 80)}" is not an email address.`};
+    if (!allowPublic && isPublicEmail(email)) return {error: `Row ${i + 1}: ${email}: ${WORK_EMAIL_MESSAGE}`};
     if (!ROLES.has(role)) return {error: `Row ${i + 1}: role must be participant, sponsor or faculty.`};
     if (seen.has(email)) continue;
     seen.add(email);

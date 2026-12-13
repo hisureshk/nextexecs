@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import {Link, navigate} from './router.jsx';
-import {db, DEMO} from './data.js';
+import {db, DEMO, CONFIG} from './data.js';
+import {isPublicEmail, WORK_EMAIL_MESSAGE} from '../content/email-policy.js';
 import {MODULES, moduleById} from '../content/modules.js';
 import {DISCLAIMER_CERTIFICATE, DISCLAIMER_CLIENT_FILES, CERTIFICATE_TEXT} from '../content/legal.js';
 import {fmtDate} from './public.jsx';
@@ -40,6 +41,7 @@ export function SignIn({me}) {
   }
   const send = async e => {
     e.preventDefault();
+    if (!CONFIG.allowPublicEmails && isPublicEmail(email)) { setState({sent: false, error: WORK_EMAIL_MESSAGE, busy: false}); return; }
     setState({sent: false, error: '', busy: true});
     try { await db.sendSignInLink(email.trim()); setState({sent: true, error: '', busy: false}); }
     catch { setState({sent: false, error: 'We could not send a link to that address. Use the email your organisation registered for the programme.', busy: false}); }

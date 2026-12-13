@@ -6,7 +6,7 @@ name: Deploy to staging
 # branch, which a Hostinger Node.js Web App deploys from (entry file server.mjs).
 #
 # Secrets: SUPABASE_URL, SUPABASE_ANON_KEY; optional SUPABASE_DB_URL (applies migrations).
-# Variables: SITE_URL (the staging address), CONTACT_EMAIL.
+# Variables: SITE_URL (the staging address), CONTACT_EMAIL, ALLOW_PUBLIC_EMAILS (1 while testing).
 on:
   workflow_dispatch:
 
@@ -47,6 +47,7 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SITE_URL: ${{ vars.SITE_URL }}
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          ALLOW_PUBLIC_EMAILS: ${{ vars.ALLOW_PUBLIC_EMAILS }}
         run: npm run build && npm test
       - name: Assemble and publish the bundle
         env:

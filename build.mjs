@@ -34,5 +34,7 @@ writeFileSync('public/config.js', 'window.NEXTEXECS_CONFIG = ' + JSON.stringify(
   siteUrl: String(process.env.SITE_URL || 'https://nextexecs.io').replace(/\/+$/, ''),
   contactEmail: process.env.CONTACT_EMAIL || '',
   public: process.env.SITE_PUBLIC === '1',
+  // Testing only: personal email addresses may be invited (see content/email-policy.js).
+  allowPublicEmails: process.env.ALLOW_PUBLIC_EMAILS === '1',
 }) + ';\n');
 console.log('Built public/' + (existsSync('public/app.css') ? ' (app.js, app.css)' : ''));
