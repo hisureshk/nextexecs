@@ -2,6 +2,7 @@
 // e.g. GitHub secrets) go into public/config.js. Without them the app runs in demo mode:
 // public pages work and the signed-in screens use sample data held in the browser.
 import {build} from 'esbuild';
+import {siteUrl} from './api/_lib/html.js';
 import {writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readFileSync} from 'node:fs';
 
 rmSync('public', {recursive: true, force: true});
@@ -31,7 +32,7 @@ if (/^sb_secret_/.test(key) || jwtRole(key) === 'service_role') {
 if (!url || !key) console.warn('SUPABASE_URL / SUPABASE_ANON_KEY not set: building in demo mode (sample data, no sign-in).');
 writeFileSync('public/config.js', 'window.NEXTEXECS_CONFIG = ' + JSON.stringify({
   supabaseUrl: url, supabaseAnonKey: key,
-  siteUrl: String(process.env.SITE_URL || 'https://nextexecs.io').replace(/\/+$/, ''),
+  siteUrl: siteUrl(),
   contactEmail: process.env.CONTACT_EMAIL || '',
   public: process.env.SITE_PUBLIC === '1',
   // Testing only: personal email addresses may be invited (see content/email-policy.js).

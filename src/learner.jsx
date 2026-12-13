@@ -44,7 +44,12 @@ export function SignIn({me}) {
     if (!CONFIG.allowPublicEmails && isPublicEmail(email)) { setState({sent: false, error: WORK_EMAIL_MESSAGE, busy: false}); return; }
     setState({sent: false, error: '', busy: true});
     try { await db.sendSignInLink(email.trim()); setState({sent: true, error: '', busy: false}); }
-    catch { setState({sent: false, error: 'We could not send a link to that address. Use the email your organisation registered for the programme.', busy: false}); }
+    catch (err) {
+      const msg = CONFIG.allowPublicEmails
+        ? 'We could not send a link: ' + (err?.message || 'unknown error') + '. If this says sign-ups are not allowed, turn on new sign-ups in Supabase.'
+        : 'We could not send a link to that address. Use the email your organisation registered for the programme.';
+      setState({sent: false, error: msg, busy: false});
+    }
   };
   return (
     <>
@@ -58,7 +63,9 @@ export function SignIn({me}) {
           <div className="nx-actions"><button className="nx-btn" disabled={state.busy}>Email me a sign-in link</button></div>
         </form>
       )}
-      <p className="nx-fine">Accounts are created when your organisation's programme is set up; there is no public sign-up. See the <a href="/privacy">privacy notice</a>.</p>
+      <p className="nx-fine">{CONFIG.allowPublicEmails
+        ? 'Testing mode: any email address can sign in and create an account. You will see a cohort once faculty add you to it.'
+        : 'Accounts are created when your organisation\'s programme is set up; there is no public sign-up.'} See the <a href="/privacy">privacy notice</a>.</p>
     </>
   );
 }
