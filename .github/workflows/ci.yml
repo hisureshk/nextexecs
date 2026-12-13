@@ -1,0 +1,38 @@
+name: CI
+
+# Every pull request and push: claims check, build, unit and server tests, and the database
+# access-control tests on a throwaway Postgres. Nothing is deployed from here.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Claims check (dated law, no certification wording, no unsourced statistics)
+        run: npm run check
+      - run: npm run build
+      - run: npm test
+      - name: Database access-control tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: scripts/test-db.sh
