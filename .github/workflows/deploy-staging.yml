@@ -1,0 +1,69 @@
+name: Deploy to staging
+
+# Manual only. Nothing goes public before legal sign-off, so this publishes a password-protected,
+# non-indexed staging build: set STAGING_PASSWORD on the host and leave SITE_PUBLIC unset.
+# It updates the database, builds the site and commits the runnable bundle to the `staging`
+# branch, which a Hostinger Node.js Web App deploys from (entry file server.mjs).
+#
+# Secrets: SUPABASE_URL, SUPABASE_ANON_KEY; optional SUPABASE_DB_URL (applies migrations).
+# Variables: SITE_URL (the staging address), CONTACT_EMAIL.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-staging
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ] || { echo "::error::Add the SUPABASE_URL and SUPABASE_ANON_KEY secrets"; exit 1; }
+      - run: npm ci
+      - run: npm run check
+      - name: Apply database migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::warning::SUPABASE_DB_URL not set: run supabase/migrations/*.sql in the Supabase SQL editor."; exit 0; fi
+          sudo apt-get install -y -qq postgresql-client >/dev/null 2>&1 || true
+          for f in supabase/migrations/*.sql; do psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f "$f"; done
+      - name: Build
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+        run: npm run build && npm test
+      - name: Assemble and publish the bundle
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -rf bundle && mkdir bundle
+          cp -r public api content server.mjs bundle/
+          node -e '
+            const p = require("./package.json");
+            const deps = Object.fromEntries(["express", "@supabase/supabase-js"].map(k => [k, p.dependencies[k]]));
+            require("fs").writeFileSync("bundle/package.json", JSON.stringify({name: p.name, version: p.version, private: true, type: "module",
+              description: "Built from " + process.env.GITHUB_SHA + " by deploy-staging.yml. Do not edit.",
+              scripts: {start: "node server.mjs"}, dependencies: deps, engines: p.engines}, null, 2) + "\n");'
+          out="$RUNNER_TEMP/out"; remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$remote" staging >/dev/null; then git clone -q --depth 1 -b staging "$remote" "$out"; else git init -q -b staging "$out"; git -C "$out" remote add origin "$remote"; fi
+          find "$out" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r bundle/. "$out"/ && cd "$out"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git diff --cached --quiet && exit 0
+          git commit -q -m "Staging ${GITHUB_SHA::7}" && git push -q origin HEAD:staging
