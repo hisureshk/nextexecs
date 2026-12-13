@@ -1,0 +1,1 @@
+window.NEXTEXECS_CONFIG = {"supabaseUrl":"https://zqsslcazegtrchrlnofn.supabase.co","supabaseAnonKey":"sb_publishable_ZVsbK-LZxG5rnIbkKoG5ow_i6BHxWwr","siteUrl":"https://nextexecs.io","contactEmail":"","public":false,"allowPublicEmails":false};
